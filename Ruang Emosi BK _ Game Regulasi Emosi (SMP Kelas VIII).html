@@ -1,0 +1,2197 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ruang Emosi BK | Game Regulasi Emosi (SMP Kelas VIII)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    /* Animasi Napas 4-4-4 */
+    @keyframes breatheCircle {
+      0%, 100% { transform: scale(0.85); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35); }
+      33% { transform: scale(1.18); box-shadow: 0 0 0 22px rgba(16, 185, 129, 0.08); }
+      66% { transform: scale(1.18); box-shadow: 0 0 0 28px rgba(99, 102, 241, 0.06); }
+    }
+    .breathing-active {
+      animation: breatheCircle 12s infinite ease-in-out;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    /* Canvas responsive */
+    #tamengCanvas {
+      touch-action: none;
+      user-select: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-800">
+
+  <!-- Toast / Notifikasi Non-Blocking (Pengganti alert) -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- NAVBAR -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-2">
+        <!-- Brand Logo -->
+        <a href="#beranda" class="flex items-center gap-2.5 shrink-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center font-extrabold text-lg shadow-md shadow-indigo-200">
+            RE
+          </div>
+          <div>
+            <div id="brandTitleDisplay" class="font-extrabold text-slate-900 text-base sm:text-lg leading-tight">Ruang Emosi BK</div>
+            <div class="text-[11px] font-medium text-indigo-600">SMP Kelas VIII • TPACK</div>
+          </div>
+        </a>
+
+        <!-- Menu Navigasi Tengah (Desktop) -->
+        <nav class="hidden lg:flex items-center gap-6 text-sm font-semibold text-slate-600">
+          <a href="#beranda" class="hover:text-indigo-600 transition">Beranda</a>
+          <a href="#media-bk" class="hover:text-indigo-600 transition">Media BK</a>
+          <a href="#arena-game" class="hover:text-indigo-600 transition">Arena 3 Game</a>
+          <a href="#refleksi-kelas" class="hover:text-indigo-600 transition">Papan Refleksi</a>
+        </nav>
+
+        <!-- Tombol Aksi Kanan -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button onclick="openModal('modalKamus')" class="px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition flex items-center gap-1.5" title="Kamus Emosi">
+            <span>📖</span>
+            <span class="hidden md:inline">Kamus Emosi</span>
+          </button>
+
+          <button onclick="openModal('modalTenang')" class="px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition flex items-center gap-1.5" title="Zona Tenang Napas 4-4-4">
+            <span>🌿</span>
+            <span class="hidden md:inline">Zona Tenang</span>
+          </button>
+
+          <button id="btnSoundToggle" onclick="toggleSound()" class="px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1" title="Aktif/Nonaktifkan Suara">
+            <span id="soundIcon">🔊</span>
+            <span class="hidden xl:inline" id="soundLabel">Suara</span>
+          </button>
+
+          <!-- Tombol Login Guru / Dashboard Guru (Terproteksi Password) -->
+          <button id="btnGuruAccess" onclick="handleGuruButtonClick()" class="px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white hover:bg-indigo-700 transition shadow-sm flex items-center gap-1.5">
+            <span id="guruBtnIcon">🔐</span>
+            <span id="guruBtnText">Login Guru</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- BANNER STATUS MODE GURU (HANYA MUNCUL JIKA GURU SUDAH LOGIN) -->
+  <div id="guruActiveBanner" class="hidden bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+      <div class="flex items-center gap-2 font-semibold">
+        <span class="px-2 py-0.5 rounded-md bg-white/20 font-bold">MODE GURU AKTIF</span>
+        <span>Akses Rekapan Excel, Google Spreadsheet & Pengaturan terbuka.</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openGuruDashboard('rekapan')" class="px-3 py-1 rounded-lg bg-white text-amber-700 font-bold hover:bg-amber-50 transition">
+          📊 Buka Rekapan Siswa
+        </button>
+        <button onclick="exportToExcel()" class="px-3 py-1 rounded-lg bg-emerald-700 text-white font-bold hover:bg-emerald-800 transition">
+          📥 Unduh Excel
+        </button>
+        <button onclick="logoutGuru()" class="px-3 py-1 rounded-lg bg-slate-900/80 text-white font-semibold hover:bg-slate-900 transition">
+          🔒 Kunci / Logout
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- KONTEN UTAMA -->
+  <main class="flex-1">
+
+    <!-- HERO & IDENTITAS SISWA -->
+    <section id="beranda" class="relative overflow-hidden bg-gradient-to-b from-indigo-50/90 via-white to-slate-50 pt-8 pb-12 border-b border-slate-200/70">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid lg:grid-cols-12 gap-8 items-center">
+          <!-- Kolom Kiri: Pengantar TPACK -->
+          <div class="lg:col-span-7 space-y-5">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-100/80 text-indigo-700 text-xs font-bold tracking-wide">
+              <span>✨ LAYANAN BIMBINGAN & KONSELING • SMP KELAS VIII</span>
+            </div>
+            <h1 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
+              Kenali Emosimu, <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-emerald-600">Kendalikan Aksimu!</span>
+            </h1>
+            <p class="text-slate-600 text-base sm:text-lg leading-relaxed max-w-2xl">
+              Media interaktif berbasis pendekatan <strong>TPACK</strong> untuk melatih kecerdasan emosional, teknik jeda 6 detik, dan pilihan respons asertif remaja SMP melalui 3 tantangan permainan edukatif.
+            </p>
+
+            <!-- Pilar TPACK Ringkas -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+              <div class="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-sm">
+                <div class="text-xs font-bold text-indigo-600 uppercase">Content Knowledge</div>
+                <div class="text-sm font-semibold text-slate-800 mt-0.5">Regulasi Emosi & Respons Asertif</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-sm">
+                <div class="text-xs font-bold text-emerald-600 uppercase">Pedagogical Knowledge</div>
+                <div class="text-sm font-semibold text-slate-800 mt-0.5">Belajar Aktif & Refleksi Diri</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-white border border-slate-200/80 shadow-sm">
+                <div class="text-xs font-bold text-amber-600 uppercase">Technological Knowledge</div>
+                <div class="text-sm font-semibold text-slate-800 mt-0.5">Gamifikasi & Rekap Otomatis</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Kolom Kanan: Kartu Identitas Pemain (Khusus Siswa, Tanpa Akses Rekapan) -->
+          <div class="lg:col-span-5">
+            <div class="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200 shadow-xl shadow-indigo-100/50">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">🪪 Identitas Pemain</h2>
+                  <p class="text-xs sm:text-sm text-slate-500">Isi nama & kelasmu sebelum mulai bermain.</p>
+                </div>
+                <span id="playerStatusBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700">
+                  Belum Siap
+                </span>
+              </div>
+
+              <div class="space-y-4">
+                <div>
+                  <label for="studentName" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Nama Lengkap Siswa <span class="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    id="studentName"
+                    placeholder="Contoh: Nadya Putri Ramadhani"
+                    oninput="updatePlayerIdentity()"
+                    class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+                  />
+                </div>
+
+                <div>
+                  <label for="studentClass" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    Kelas <span class="text-rose-500">*</span>
+                  </label>
+                  <select
+                    id="studentClass"
+                    onchange="updatePlayerIdentity()"
+                    class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
+                  >
+                    <option value="">-- Pilih Kelas VIII --</option>
+                    <option value="VIII-A">VIII-A</option>
+                    <option value="VIII-B">VIII-B</option>
+                    <option value="VIII-C">VIII-C</option>
+                    <option value="VIII-D">VIII-D</option>
+                    <option value="VIII-E">VIII-E</option>
+                    <option value="VIII-F">VIII-F</option>
+                    <option value="VIII-G">VIII-G</option>
+                    <option value="VIII-H">VIII-H</option>
+                  </select>
+                </div>
+
+                <!-- Ringkasan Skor Sesi Siswa Ini Saja -->
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
+                  <div class="text-xs font-bold text-slate-500 uppercase mb-2">Skor Sesi Kamu Hari Ini</div>
+                  <div class="grid grid-cols-3 gap-2 text-center">
+                    <div class="bg-white p-2 rounded-xl border border-slate-200/70">
+                      <div class="text-[11px] text-slate-500">Tameng</div>
+                      <div id="myScore1" class="font-extrabold text-indigo-600 text-base">-</div>
+                    </div>
+                    <div class="bg-white p-2 rounded-xl border border-slate-200/70">
+                      <div class="text-[11px] text-slate-500">Pilah</div>
+                      <div id="myScore2" class="font-extrabold text-emerald-600 text-base">-</div>
+                    </div>
+                    <div class="bg-white p-2 rounded-xl border border-slate-200/70">
+                      <div class="text-[11px] text-slate-500">Sambung</div>
+                      <div id="myScore3" class="font-extrabold text-amber-600 text-base">-</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+                  <a href="#arena-game" onclick="return checkPlayerReady(true)" class="flex-1 text-center py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-200 transition">
+                    🎮 Mulai Bermain Sekarang
+                  </a>
+                  <button onclick="openRefleksiModal()" class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md shadow-emerald-200 transition">
+                    ✍️ Tulis Refleksi
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION MEDIA BK (VIDEO ANIMASI & TEKNIK JEDA 6 DETIK) -->
+    <section id="media-bk" class="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Tahap 1 • Literasi Emosi</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">🎬 Media Animasi BK: Mengenal Emosi & Jeda 6 Detik</h2>
+            <p class="text-sm text-slate-600 mt-1">Pahami 4 emosi dasar dan cara mengendalikan reaksi impulsif sebelum masuk ke arena permainan.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="openModal('modalMateriJeda')" class="px-4 py-2.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 font-bold text-xs sm:text-sm transition">
+              💡 Ringkasan Teknik Jeda 6 Detik
+            </button>
+            <a id="youtubeExternalLink" href="https://www.youtube.com/results?search_query=regulasi+emosi+remaja+smp+bimbingan+konseling" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-rose-600 text-white hover:bg-rose-700 font-bold text-xs sm:text-sm transition flex items-center gap-1.5">
+              <span>▶</span> Buka Video di YouTube
+            </a>
+          </div>
+        </div>
+
+        <!-- 4 Kartu Emosi Dasar -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="p-5 rounded-2xl bg-amber-50/70 border border-amber-200/80">
+            <div class="text-3xl mb-2">😊</div>
+            <h3 class="font-extrabold text-slate-900">Senang (Joy)</h3>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">Muncul saat dihargai atau berhasil. Kelola dengan bersyukur, berbagi kebaikan, dan tetap rendah hati.</p>
+          </div>
+          <div class="p-5 rounded-2xl bg-rose-50/70 border border-rose-200/80">
+            <div class="text-3xl mb-2">😠</div>
+            <h3 class="font-extrabold text-slate-900">Marah (Anger)</h3>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">Sinyal bahwa ada batasan yang dilanggar. Gunakan <strong>Jeda 6 Detik</strong> agar tidak meledak secara agresif.</p>
+          </div>
+          <div class="p-5 rounded-2xl bg-sky-50/70 border border-sky-200/80">
+            <div class="text-3xl mb-2">😢</div>
+            <h3 class="font-extrabold text-slate-900">Sedih (Sadness)</h3>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">Wajar saat kecewa atau kehilangan. Akui perasaanmu, cerita ke orang terpercaya atau Guru BK.</p>
+          </div>
+          <div class="p-5 rounded-2xl bg-purple-50/70 border border-purple-200/80">
+            <div class="text-3xl mb-2">😰</div>
+            <h3 class="font-extrabold text-slate-900">Cemas / Takut (Fear)</h3>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">Respon tubuh menghadapi tekanan ujian atau pergaulan. Tenangkan sistem saraf lewat napas 4-4-4.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION ARENA 3 MINI-GAME -->
+    <section id="arena-game" class="py-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+      <div class="text-center max-w-2xl mx-auto">
+        <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Tahap 2 • Praktik Gamifikasi</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">🕹️ Arena 3 Mini-Game Regulasi Emosi</h2>
+        <p class="text-sm text-slate-600 mt-1">Selesaikan ketiga tantangan di bawah ini. Skor otomatis tersimpan untuk rekap Guru BK!</p>
+      </div>
+
+      <!-- TAB NAVIGASI PILIH GAME -->
+      <div class="flex flex-wrap justify-center gap-2 sm:gap-3">
+        <button onclick="switchGameTab(1)" id="tabGameBtn1" class="px-4 sm:px-5 py-3 rounded-2xl font-bold text-xs sm:text-sm bg-indigo-600 text-white shadow-md transition">
+          🛡️ Game 1: Tameng Tenang
+        </button>
+        <button onclick="switchGameTab(2)" id="tabGameBtn2" class="px-4 sm:px-5 py-3 rounded-2xl font-bold text-xs sm:text-sm bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 transition">
+          🗂️ Game 2: Pilah Emosi
+        </button>
+        <button onclick="switchGameTab(3)" id="tabGameBtn3" class="px-4 sm:px-5 py-3 rounded-2xl font-bold text-xs sm:text-sm bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 transition">
+          🔗 Game 3: Sambung Strategi
+        </button>
+      </div>
+
+      <!-- GAME 1: TAMENG TENANG (ARCADE 45 DETIK) -->
+      <div id="gamePanel1" class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 shadow-sm">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+          <div>
+            <div class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full mb-1">
+              <span>🛡️ MINI-GAME 1 • REFLEKS & FOKUS (45 DETIK)</span>
+            </div>
+            <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">Tameng Tenang</h3>
+            <p class="text-xs sm:text-sm text-slate-600">Tangkap <strong>Strategi Positif (+10 poin)</strong> dan hindari <strong>Impuls Negatif (-1 nyawa)</strong>!</p>
+          </div>
+
+          <!-- Pilih Avatar & HUD -->
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-1.5 bg-slate-100 p-1.5 rounded-xl">
+              <button id="avatarBoyBtn" onclick="selectAvatar('boy')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition">
+                👦 Siswa Putra
+              </button>
+              <button id="avatarGirlBtn" onclick="selectAvatar('girl')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
+                👧 Siswa Putri
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bar Skor, Waktu, Nyawa -->
+        <div class="grid grid-cols-3 gap-3 my-4">
+          <div class="bg-indigo-50 border border-indigo-100 rounded-2xl p-3 text-center">
+            <div class="text-xs font-bold text-indigo-600 uppercase">Skor</div>
+            <div id="tamengScore" class="text-xl sm:text-2xl font-extrabold text-indigo-900">0</div>
+          </div>
+          <div class="bg-amber-50 border border-amber-100 rounded-2xl p-3 text-center">
+            <div class="text-xs font-bold text-amber-600 uppercase">Waktu</div>
+            <div id="tamengTime" class="text-xl sm:text-2xl font-extrabold text-amber-900">45d</div>
+          </div>
+          <div class="bg-rose-50 border border-rose-100 rounded-2xl p-3 text-center">
+            <div class="text-xs font-bold text-rose-600 uppercase">Nyawa</div>
+            <div id="tamengLives" class="text-xl sm:text-2xl font-extrabold text-rose-600">❤️❤️❤️</div>
+          </div>
+        </div>
+
+        <!-- Area Canvas -->
+        <div class="relative w-full rounded-2xl overflow-hidden border-2 border-slate-200 bg-gradient-to-b from-sky-100 via-indigo-50 to-emerald-50">
+          <canvas id="tamengCanvas" class="w-full h-[340px] sm:h-[400px] block"></canvas>
+
+          <!-- Overlay Start / Game Over -->
+          <div id="tamengOverlay" class="absolute inset-0 bg-slate-900/65 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center text-white">
+            <div class="text-4xl mb-2" id="tamengOverlayIcon">🛡️</div>
+            <h4 class="text-xl sm:text-2xl font-extrabold" id="tamengOverlayTitle">Siap Melatih Tameng Tenang?</h4>
+            <p class="text-xs sm:text-sm text-slate-200 max-w-md mt-1 mb-5" id="tamengOverlayDesc">
+              Gunakan tombol panah ◀ ▶ di keyboard, geser langsung di layar, atau tekan tombol kontrol di bawah.
+            </p>
+            <button onclick="startTamengGame()" class="px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-sm sm:text-base shadow-lg transition">
+              ▶ Mulai Tantangan 45 Detik
+            </button>
+          </div>
+        </div>
+
+        <!-- Tombol Kontrol Sentuh / Layar (Di luar Canvas sesuai aturan) -->
+        <div class="flex items-center justify-center gap-4 mt-4">
+          <button
+            onmousedown="setMoveDir(-1)" onmouseup="setMoveDir(0)" onmouseleave="setMoveDir(0)"
+            ontouchstart="event.preventDefault(); setMoveDir(-1)" ontouchend="setMoveDir(0)"
+            class="px-7 py-3.5 rounded-2xl bg-slate-800 active:bg-indigo-600 text-white font-extrabold text-base shadow-md select-none"
+          >
+            ◀ Geser Kiri
+          </button>
+          <button
+            onmousedown="setMoveDir(1)" onmouseup="setMoveDir(0)" onmouseleave="setMoveDir(0)"
+            ontouchstart="event.preventDefault(); setMoveDir(1)" ontouchend="setMoveDir(0)"
+            class="px-7 py-3.5 rounded-2xl bg-slate-800 active:bg-indigo-600 text-white font-extrabold text-base shadow-md select-none"
+          >
+            Geser Kanan ▶
+          </button>
+        </div>
+      </div>
+
+      <!-- GAME 2: PILAH EMOSI (DRAG & DROP / TAP TO SORT) -->
+      <div id="gamePanel2" class="hidden bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+          <div>
+            <div class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-full mb-1">
+              <span>🗂️ MINI-GAME 2 • PENGAMBILAN KEPUTUSAN (8 KARTU)</span>
+            </div>
+            <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">Pilah Emosi: Asertif vs Impulsif</h3>
+            <p class="text-xs sm:text-sm text-slate-600">Seret kartu (atau klik kartu lalu pilih kotak tujuan) ke kategori respons yang tepat.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="px-3.5 py-2 rounded-xl bg-emerald-50 text-emerald-800 font-extrabold text-sm">
+              Skor: <span id="pilahScoreDisplay">0</span>/100
+            </span>
+            <button onclick="initPilahGame()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm transition">
+              🔄 Ulangi
+            </button>
+          </div>
+        </div>
+
+        <!-- Deck Kartu yang Belum Dipilah -->
+        <div class="my-5">
+          <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2.5">
+            Kartu Perilaku (<span id="pilahRemainingCount">8</span> tersisa) — Klik atau Seret:
+          </div>
+          <div id="pilahCardPool" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 min-h-[110px] p-3 rounded-2xl bg-slate-50 border border-dashed border-slate-300">
+            <!-- Diisi via JS -->
+          </div>
+        </div>
+
+        <!-- 2 Zona Drop -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- Zona Sehat & Asertif -->
+          <div
+            ondragover="event.preventDefault()"
+            ondrop="handleDropCard(event, 'asertif')"
+            onclick="handleZoneClick('asertif')"
+            class="rounded-2xl border-2 border-dashed border-emerald-400 bg-emerald-50/60 hover:bg-emerald-50 p-5 min-h-[200px] cursor-pointer transition"
+          >
+            <div class="flex items-center justify-between mb-3">
+              <h4 class="font-extrabold text-emerald-900 text-base sm:text-lg">✅ Respons Sehat & Asertif</h4>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-200/70 text-emerald-900">Taruh di sini</span>
+            </div>
+            <p class="text-xs text-emerald-700 mb-3">Menyampaikan perasaan dengan tenang, menghargai diri sendiri & orang lain.</p>
+            <div id="zoneAsertifList" class="space-y-2"></div>
+          </div>
+
+          <!-- Zona Impulsif & Agresif -->
+          <div
+            ondragover="event.preventDefault()"
+            ondrop="handleDropCard(event, 'impulsif')"
+            onclick="handleZoneClick('impulsif')"
+            class="rounded-2xl border-2 border-dashed border-rose-400 bg-rose-50/60 hover:bg-rose-50 p-5 min-h-[200px] cursor-pointer transition"
+          >
+            <div class="flex items-center justify-between mb-3">
+              <h4 class="font-extrabold text-rose-900 text-base sm:text-lg">⚠️ Respons Impulsif & Agresif</h4>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-rose-200/70 text-rose-900">Taruh di sini</span>
+            </div>
+            <p class="text-xs text-rose-700 mb-3">Reaksi terburu-buru tanpa pikir panjang yang merugikan diri atau teman.</p>
+            <div id="zoneImpulsifList" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GAME 3: SAMBUNG STRATEGI (6 PASANGAN) -->
+      <div id="gamePanel3" class="hidden bg-white rounded-3xl border border-slate-200 p-5 sm:p-8 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+          <div>
+            <div class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-600 bg-amber-50 px-3 py-1 rounded-full mb-1">
+              <span>🔗 MINI-GAME 3 • PEMECAHAN MASALAH (6 PASANGAN)</span>
+            </div>
+            <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">Sambung Situasi & Strategi Regulasi</h3>
+            <p class="text-xs sm:text-sm text-slate-600">Klik 1 situasi pemicu di kolom kiri, lalu klik strategi regulasi yang paling cocok di kolom kanan.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="px-3.5 py-2 rounded-xl bg-amber-50 text-amber-800 font-extrabold text-sm">
+              Skor: <span id="sambungScoreDisplay">0</span>/100
+            </span>
+            <button onclick="initSambungGame()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm transition">
+              🔄 Ulangi
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+          <!-- Kolom Kiri: Situasi Pemicu -->
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">1. Pilih Situasi Pemicu Emosi</div>
+            <div id="sambungLeftList" class="space-y-2.5"></div>
+          </div>
+
+          <!-- Kolom Kanan: Strategi Regulasi -->
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">2. Pilih Strategi Regulasi yang Tepat</div>
+            <div id="sambungRightList" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION PAPAN REFLEKSI KELAS (TANPA BALASAN AI, KOSONG SAMPAI SISWA MENGIRIM) -->
+    <section id="refleksi-kelas" class="py-12 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Tahap 3 • Refleksi Diri</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">📝 Papan Jurnal Refleksi Kelas</h2>
+            <p class="text-sm text-slate-600 mt-1">Tuliskan perasaanmu dan satu langkah positif yang akan kamu praktikkan hari ini.</p>
+          </div>
+          <button onclick="openRefleksiModal()" class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-200 transition shrink-0">
+            ✍️ Tulis Jurnal Refleksi
+          </button>
+        </div>
+
+        <!-- Daftar Refleksi (Kosong secara default sampai ada pengiriman siswa) -->
+        <div id="reflectionEmptyState" class="text-center py-12 px-4 rounded-2xl bg-slate-50 border border-dashed border-slate-300">
+          <div class="text-4xl mb-2">🌱</div>
+          <h3 class="font-bold text-slate-800 text-base">Belum Ada Catatan Refleksi di Papan Ini</h3>
+          <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto mt-1">
+            Jadilah yang pertama membagikan komitmen regulasi emosimu! Klik tombol <strong>"Tulis Jurnal Refleksi"</strong> di atas.
+          </p>
+        </div>
+
+        <div id="reflectionWallGrid" class="hidden grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER (KONTAK & MEDIA SOSIAL) -->
+  <footer class="bg-slate-900 text-slate-300 border-t border-slate-800 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+        <div>
+          <div class="flex items-center gap-2.5 mb-3">
+            <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-extrabold">RE</div>
+            <span class="font-extrabold text-white text-lg">Ruang Emosi BK</span>
+          </div>
+          <p class="text-sm text-slate-400 max-w-md leading-relaxed">
+            Media Pembelajaran Interaktif Bimbingan dan Konseling SMP Kelas VIII berbasis kerangka TPACK untuk mendukung kesehatan mental dan keterampilan regulasi emosi siswa.
+          </p>
+        </div>
+
+        <div class="md:text-right space-y-2">
+          <h3 class="text-sm font-extrabold uppercase tracking-wider text-white">Kontak & Media Sosial</h3>
+          <p class="text-sm text-slate-300">📧 Email: <a href="mailto:halo.ruangemosi@bk-smp.sch.id" class="text-indigo-400 hover:underline">halo.ruangemosi@bk-smp.sch.id</a></p>
+          <p class="text-sm text-slate-300">🎵 TikTok: <span class="text-emerald-400 font-semibold">@ruangemosi.bk</span></p>
+          <p class="text-sm text-slate-300">📸 Instagram: <span class="text-amber-400 font-semibold">@ruangemosi.id</span></p>
+        </div>
+      </div>
+
+      <div class="border-t border-slate-800 mt-8 pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+        <div>© 2026 Ruang Emosi BK • Layanan Bimbingan & Konseling SMP</div>
+        <div>Dirancang untuk Pembelajaran Aktif, Aman & Reflektif</div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: LOGIN GURU BER-PASSWORD -->
+  <!-- ===================================================================== -->
+  <div id="modalLoginGuru" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center text-lg">🔐</div>
+          <div>
+            <h3 class="font-extrabold text-slate-900 text-lg">Login Khusus Guru BK</h3>
+            <p class="text-xs text-slate-500">Masukkan password untuk membuka rekapan Excel & pengaturan.</p>
+          </div>
+        </div>
+        <button onclick="closeModal('modalLoginGuru')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold">✕</button>
+      </div>
+
+      <form onsubmit="submitGuruLogin(event)" class="space-y-4">
+        <div>
+          <label for="guruPasswordInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+            Password Guru
+          </label>
+          <div class="relative">
+            <input
+              type="password"
+              id="guruPasswordInput"
+              required
+              placeholder="Masukkan password guru..."
+              class="w-full px-4 py-3 pr-12 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 text-sm font-bold px-1.5">
+              👁️
+            </button>
+          </div>
+          <p id="loginErrorMsg" class="hidden text-xs font-semibold text-rose-600 mt-1.5">
+            ⚠️ Password salah! Silakan periksa kembali.
+          </p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800">
+          <strong>Info Guru:</strong> Password standar adalah <code class="px-1.5 py-0.5 rounded bg-amber-200/80 font-bold">GURUBK2026</code>. Anda dapat menggantinya setelah masuk di menu Pengaturan Guru.
+        </div>
+
+        <div class="flex gap-2.5 pt-1">
+          <button type="button" onclick="closeModal('modalLoginGuru')" class="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+            Batal
+          </button>
+          <button type="submit" class="flex-1 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition">
+            Masuk Dashboard
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: DASHBOARD REKAPITULASI GURU BK (TERPROTEKSI PASSWORD) -->
+  <!-- ===================================================================== -->
+  <div id="modalGuruDashboard" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-white rounded-3xl max-w-6xl w-full max-h-[94vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <!-- Header Dashboard Guru -->
+      <div class="bg-slate-900 text-white px-5 sm:px-7 py-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-md bg-emerald-500 text-slate-950 font-extrabold text-xs">TERVERIFIKASI</span>
+            <h3 class="font-extrabold text-lg sm:text-xl">Dashboard Rekapitulasi & Pengaturan Guru BK</h3>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">Pantau skor 3 game, jurnal refleksi siswa, unduh Excel, dan atur koneksi Spreadsheet.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="logoutGuru()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition">
+            🔒 Logout Guru
+          </button>
+          <button onclick="closeModal('modalGuruDashboard')" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold">✕</button>
+        </div>
+      </div>
+
+      <!-- Navigasi Tab Dashboard Guru -->
+      <div class="bg-slate-100 px-5 sm:px-7 pt-3 border-b border-slate-200 flex flex-wrap gap-2">
+        <button onclick="switchGuruTab('rekapan')" id="guruTabBtnRekapan" class="px-4 py-2.5 rounded-t-xl font-bold text-xs sm:text-sm bg-white text-indigo-700 border-t border-x border-slate-200">
+          📊 Rekapan Hasil Siswa
+        </button>
+        <button onclick="switchGuruTab('pengaturan')" id="guruTabBtnPengaturan" class="px-4 py-2.5 rounded-t-xl font-bold text-xs sm:text-sm text-slate-600 hover:text-slate-900">
+          ⚙️ Pengaturan Spreadsheet & Password
+        </button>
+        <button onclick="switchGuruTab('script')" id="guruTabBtnScript" class="px-4 py-2.5 rounded-t-xl font-bold text-xs sm:text-sm text-slate-600 hover:text-slate-900">
+          📜 Kode Google Apps Script
+        </button>
+      </div>
+
+      <!-- Isi Tab Dashboard Guru -->
+      <div class="p-5 sm:p-7 overflow-y-auto flex-1 space-y-6">
+
+        <!-- TAB 1: REKAPAN HASIL SISWA -->
+        <div id="guruTabRekapan" class="space-y-5">
+          <!-- Kartu Statistik Ringkas -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-100">
+              <div class="text-xs font-bold text-indigo-600 uppercase">Total Aktivitas</div>
+              <div id="statTotalRecords" class="text-2xl font-extrabold text-indigo-950 mt-1">0</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-100">
+              <div class="text-xs font-bold text-emerald-600 uppercase">Siswa Unik</div>
+              <div id="statUniqueStudents" class="text-2xl font-extrabold text-emerald-950 mt-1">0</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-amber-50 border border-amber-100">
+              <div class="text-xs font-bold text-amber-600 uppercase">Rata-Rata Skor Game</div>
+              <div id="statAvgScore" class="text-2xl font-extrabold text-amber-950 mt-1">0</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-purple-50 border border-purple-100">
+              <div class="text-xs font-bold text-purple-600 uppercase">Jurnal Refleksi</div>
+              <div id="statReflectionCount" class="text-2xl font-extrabold text-purple-950 mt-1">0</div>
+            </div>
+          </div>
+
+          <!-- Bar Tombol Aksi Excel & Spreadsheet -->
+          <div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="exportToExcel()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5">
+                <span>📥</span> Unduh Rekapan Excel (.xls)
+              </button>
+              <button onclick="fetchFromSpreadsheet()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5">
+                <span>🔄</span> Muat Ulang dari Spreadsheet
+              </button>
+              <a id="directSheetLinkBtn" href="#" target="_blank" rel="noopener noreferrer" onclick="return checkDirectSheetLink()" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-bold text-xs sm:text-sm transition flex items-center gap-1.5">
+                <span>🔗</span> Buka Google Sheets
+              </a>
+            </div>
+
+            <button onclick="clearLocalRecapConfirm()" class="px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 border border-rose-200 transition">
+              🗑️ Bersihkan Cache Lokal
+            </button>
+          </div>
+
+          <!-- Filter Pencarian Rekapan -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input
+              type="text"
+              id="filterSearchName"
+              oninput="renderGuruRecapTable()"
+              placeholder="🔍 Cari nama siswa..."
+              class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <select id="filterSearchClass" onchange="renderGuruRecapTable()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="">Semua Kelas (VIII-A s.d. VIII-H)</option>
+              <option value="VIII-A">VIII-A</option>
+              <option value="VIII-B">VIII-B</option>
+              <option value="VIII-C">VIII-C</option>
+              <option value="VIII-D">VIII-D</option>
+              <option value="VIII-E">VIII-E</option>
+              <option value="VIII-F">VIII-F</option>
+              <option value="VIII-G">VIII-G</option>
+              <option value="VIII-H">VIII-H</option>
+            </select>
+            <select id="filterSearchActivity" onchange="renderGuruRecapTable()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="">Semua Aktivitas & Game</option>
+              <option value="Game 1: Tameng Tenang">Game 1: Tameng Tenang</option>
+              <option value="Game 2: Pilah Emosi">Game 2: Pilah Emosi</option>
+              <option value="Game 3: Sambung Strategi">Game 3: Sambung Strategi</option>
+              <option value="Jurnal Refleksi">Jurnal Refleksi</option>
+            </select>
+          </div>
+
+          <!-- Tabel Rekapan Siswa -->
+          <div class="overflow-x-auto rounded-2xl border border-slate-200">
+            <table class="w-full text-left border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 font-extrabold border-b border-slate-200">
+                  <th class="py-3 px-3">No</th>
+                  <th class="py-3 px-3">Waktu</th>
+                  <th class="py-3 px-3">Nama Siswa</th>
+                  <th class="py-3 px-3">Kelas</th>
+                  <th class="py-3 px-3">Aktivitas / Game</th>
+                  <th class="py-3 px-3">Skor</th>
+                  <th class="py-3 px-3">Catatan / Refleksi</th>
+                </tr>
+              </thead>
+              <tbody id="guruRecapTableBody" class="divide-y divide-slate-100 bg-white">
+                <!-- Diisi otomatis via JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 2: PENGATURAN SPREADSHEET, VIDEO & PASSWORD GURU -->
+        <div id="guruTabPengaturan" class="hidden space-y-5">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Kolom Kiri: Integrasi Spreadsheet & Media -->
+            <div class="space-y-4 p-5 rounded-2xl bg-slate-50 border border-slate-200">
+              <h4 class="font-extrabold text-slate-900 text-base">🌐 Koneksi Google Spreadsheet & Media</h4>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">URL Web App Google Apps Script</label>
+                <input
+                  type="url"
+                  id="cfgAppsScriptUrl"
+                  placeholder="https://script.google.com/macros/s/.../exec"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
+                />
+                <p class="text-[11px] text-slate-500 mt-1">Digunakan untuk mengirim skor otomatis & memuat rekapan semua siswa ke dashboard ini.</p>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Link File Google Spreadsheet (Opsional)</label>
+                <input
+                  type="url"
+                  id="cfgGoogleSheetUrl"
+                  placeholder="https://docs.google.com/spreadsheets/d/..."
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
+                />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Link Video Animasi BK (YouTube)</label>
+                <input
+                  type="url"
+                  id="cfgYoutubeUrl"
+                  placeholder="https://www.youtube.com/watch?v=..."
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
+                />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Nama Aplikasi / Judul Header</label>
+                <input
+                  type="text"
+                  id="cfgAppName"
+                  placeholder="Ruang Emosi BK"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
+                />
+              </div>
+
+              <div class="flex flex-wrap gap-2 pt-2">
+                <button onclick="saveGuruSettings()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition">
+                  💾 Simpan Pengaturan
+                </button>
+                <button onclick="testSendToSpreadsheet()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition">
+                  🧪 Tes Kirim Data
+                </button>
+              </div>
+            </div>
+
+            <!-- Kolom Kanan: Keamanan & Ubah Password Guru -->
+            <div class="space-y-4 p-5 rounded-2xl bg-amber-50/60 border border-amber-200">
+              <h4 class="font-extrabold text-slate-900 text-base">🔑 Keamanan Password Login Guru</h4>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                Password ini melindungi halaman rekapan Excel dan pengaturan Spreadsheet agar tidak dapat dibuka atau diubah oleh siswa.
+              </p>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Password Guru Baru</label>
+                <input
+                  type="text"
+                  id="cfgNewGuruPassword"
+                  placeholder="Masukkan password baru minimal 5 karakter"
+                  class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white font-semibold"
+                />
+              </div>
+
+              <div class="flex flex-wrap gap-2 pt-1">
+                <button onclick="updateGuruPassword()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm transition">
+                  🔐 Ganti Password Guru
+                </button>
+                <button onclick="resetDefaultGuruPassword()" class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-bold text-xs sm:text-sm transition">
+                  Reset ke Default (GURUBK2026)
+                </button>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-white border border-amber-200 text-xs text-slate-600 space-y-1">
+                <div class="font-bold text-slate-800">Tips Penggunaan di Kelas:</div>
+                <ul class="list-disc pl-4 space-y-1">
+                  <li>Bagikan link website ini kepada siswa (siswa hanya perlu mengisi Nama & Kelas).</li>
+                  <li>Buka <strong>Login Guru</strong> di laptop guru untuk memantau masuknya skor secara langsung.</li>
+                  <li>Klik <strong>Unduh Rekapan Excel (.xls)</strong> di akhir jam pelajaran untuk arsip penilaian BK.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: PANDUAN & KODE GOOGLE APPS SCRIPT -->
+        <div id="guruTabScript" class="hidden space-y-4">
+          <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 text-xs sm:text-sm text-indigo-950 space-y-1.5">
+            <div class="font-extrabold text-base">📋 Cara Menghubungkan ke Google Spreadsheet (5 Menit):</div>
+            <ol class="list-decimal pl-5 space-y-1">
+              <li>Buka Google Drive Anda, buat <strong>Google Spreadsheet</strong> baru, beri nama misalnya <em>Rekap Ruang Emosi BK</em>.</li>
+              <li>Klik menu <strong>Ekstensi (Extensions) &gt; Apps Script</strong>.</li>
+              <li>Hapus semua kode bawaan, lalu tempel kode di bawah ini dan klik ikon <strong>Simpan (Save)</strong>.</li>
+              <li>Klik <strong>Terapkan (Deploy) &gt; Deployment baru &gt; Aplikasi Web (Web App)</strong>.</li>
+              <li>Pada bagian <em>Yang memiliki akses (Who has access)</em> pilih <strong>Siapa saja (Anyone)</strong>, lalu klik Terapkan dan salin URL Web App-nya ke Tab Pengaturan.</li>
+            </ol>
+          </div>
+
+          <div class="relative">
+            <button onclick="copyAppsScriptCode()" class="absolute top-3 right-3 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition">
+              📋 Salin Kode Apps Script
+            </button>
+            <textarea id="appsScriptCodeBox" readonly rows="15" class="w-full p-4 pt-12 rounded-2xl bg-slate-900 text-emerald-300 font-mono text-xs leading-relaxed border border-slate-700 focus:outline-none">function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(["Waktu", "Nama Siswa", "Kelas", "Aktivitas", "Skor", "Catatan / Refleksi"]);
+  }
+  var data = JSON.parse(e.postData.contents);
+  sheet.appendRow([
+    data.timestamp || new Date().toLocaleString("id-ID"),
+    data.nama || "-",
+    data.kelas || "-",
+    data.aktivitas || "-",
+    data.skor !== undefined ? data.skor : "-",
+    data.catatan || "-"
+  ]);
+  return ContentService.createTextOutput(JSON.stringify({ status: "success" }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doGet(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var rows = sheet.getDataRange().getValues();
+  var result = [];
+  for (var i = 1; i < rows.length; i++) {
+    result.push({
+      timestamp: String(rows[i][0] || ""),
+      nama: String(rows[i][1] || ""),
+      kelas: String(rows[i][2] || ""),
+      aktivitas: String(rows[i][3] || ""),
+      skor: rows[i][4] !== "" ? rows[i][4] : "-",
+      catatan: String(rows[i][5] || "")
+    });
+  }
+  return ContentService.createTextOutput(JSON.stringify({ status: "ok", records: result }))
+    .setMimeType(ContentService.MimeType.JSON);
+}</textarea>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: KAMUS EMOSI -->
+  <!-- ===================================================================== -->
+  <div id="modalKamus" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-indigo-600 text-white flex items-center justify-between">
+        <h3 class="font-extrabold text-lg">📖 Kamus Emosi Remaja SMP</h3>
+        <button onclick="closeModal('modalKamus')" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 font-bold">✕</button>
+      </div>
+      <div class="p-6 overflow-y-auto space-y-3 text-sm">
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+          <div class="font-extrabold text-indigo-700">1. Frustrasi</div>
+          <p class="text-slate-600 text-xs mt-1">Rasa kesal ketika usaha belum sesuai harapan (misal: nilai turun atau tugas kelompok macet). Solusi: pecah masalah jadi langkah kecil.</p>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+          <div class="font-extrabold text-emerald-700">2. Komunikasi Asertif</div>
+          <p class="text-slate-600 text-xs mt-1">Menyampaikan pendapat atau ketidaksetujuan secara jujur dan sopan tanpa menyakiti perasaan teman (menggunakan kalimat <em>"Aku merasa..."</em>).</p>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+          <div class="font-extrabold text-amber-700">3. Overthinking (Cemas Berlebih)</div>
+          <p class="text-slate-600 text-xs mt-1">Memikirkan hal negatif berulang kali sebelum terjadi. Solusi: fokus pada hal yang bisa dikendalikan saat ini dan lakukan teknik napas 4-4-4.</p>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+          <div class="font-extrabold text-rose-700">4. Impulsif</div>
+          <p class="text-slate-600 text-xs mt-1">Bertindak spontan saat emosi memuncak tanpa memikirkan dampaknya (seperti membentak atau menyindir di media sosial).</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: ZONA TENANG (LATIHAN NAPAS 4-4-4) -->
+  <!-- ===================================================================== -->
+  <div id="modalTenang" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 text-center shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Relaksasi Cepat</span>
+        <button onclick="stopBreathingExercise(); closeModal('modalTenang')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-bold">✕</button>
+      </div>
+      <h3 class="text-xl font-extrabold text-slate-900">🌿 Zona Tenang: Napas 4-4-4</h3>
+      <p class="text-xs text-slate-500 mt-1">Ikuti lingkaran di bawah untuk menurunkan detak jantung saat marah atau cemas.</p>
+
+      <div class="my-8 flex items-center justify-center">
+        <div id="breathCircle" class="w-36 h-36 rounded-full bg-gradient-to-br from-emerald-400 to-teal-600 text-white flex flex-col items-center justify-center shadow-lg transition-all">
+          <div id="breathPhaseText" class="font-extrabold text-base">Siap</div>
+          <div id="breathCountText" class="text-2xl font-black mt-0.5">4-4-4</div>
+        </div>
+      </div>
+
+      <button id="btnToggleBreath" onclick="toggleBreathingExercise()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition">
+        ▶ Mulai Latihan Napas
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 5: RINGKASAN MATERI TEKNIK JEDA 6 DETIK -->
+  <!-- ===================================================================== -->
+  <div id="modalMateriJeda" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-extrabold text-lg text-slate-900">💡 Mengapa Teknik Jeda 6 Detik Penting?</h3>
+        <button onclick="closeModal('modalMateriJeda')" class="w-8 h-8 rounded-full bg-slate-100 font-bold">✕</button>
+      </div>
+      <p class="text-sm text-slate-600 leading-relaxed">
+        Saat emosi memuncak, otak bagian tengah (<em>amigdala</em>) memicu reaksi spontan selama sekitar <strong>6 detik pertama</strong>. Jika kita langsung bereaksi pada detik-detik ini, kita cenderung berkata kasar atau bertindak impulsif.
+      </p>
+      <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-100 space-y-2 text-xs sm:text-sm text-indigo-950">
+        <div class="font-extrabold">Langkah Praktis 3S:</div>
+        <div>1. <strong>STOP:</strong> Hentikan gerakan tangan/ucapan sejenak.</div>
+        <div>2. <strong>SLOW BREATH:</strong> Tarik napas perlahan sambil menghitung 1 sampai 6.</div>
+        <div>3. <strong>SELECT:</strong> Pilih respons asertif yang paling bijak.</div>
+      </div>
+      <button onclick="closeModal('modalMateriJeda')" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm">Mengerti!</button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 6: FORM JURNAL REFLEKSI SISWA -->
+  <!-- ===================================================================== -->
+  <div id="modalRefleksi" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-extrabold text-lg text-slate-900">✍️ Tulis Jurnal Refleksi Regulasi Emosi</h3>
+        <button onclick="closeModal('modalRefleksi')" class="w-8 h-8 rounded-full bg-slate-100 font-bold">✕</button>
+      </div>
+
+      <form onsubmit="submitStudentReflection(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Suasana Hatimu Saat Ini</label>
+          <div class="grid grid-cols-4 gap-2" id="moodSelectorGroup">
+            <button type="button" onclick="selectMood(this, '😊 Tenang & Senang')" class="mood-btn p-2.5 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-xs font-bold text-center">😊 Tenang</button>
+            <button type="button" onclick="selectMood(this, '😐 Biasa Saja')" class="mood-btn p-2.5 rounded-xl border border-slate-200 text-xs font-bold text-center">😐 Biasa</button>
+            <button type="button" onclick="selectMood(this, '😤 Sedikit Kesal')" class="mood-btn p-2.5 rounded-xl border border-slate-200 text-xs font-bold text-center">😤 Kesal</button>
+            <button type="button" onclick="selectMood(this, '😰 Cemas / Lelah')" class="mood-btn p-2.5 rounded-xl border border-slate-200 text-xs font-bold text-center">😰 Cemas</button>
+          </div>
+        </div>
+
+        <div>
+          <label for="reflectionTextInput" class="block text-xs font-bold uppercase text-slate-700 mb-1.5">
+            Komitmen Langkah Pengelolaan Emosi <span class="text-rose-500">*</span>
+          </label>
+          <textarea
+            id="reflectionTextInput"
+            rows="3"
+            required
+            placeholder="Contoh: Kalau aku kesal saat kerja kelompok, aku akan menarik napas 6 detik dulu lalu bicara baik-baik."
+            class="w-full p-3.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          ></textarea>
+        </div>
+
+        <div class="flex gap-2.5">
+          <button type="button" onclick="closeModal('modalRefleksi')" class="flex-1 py-3 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">Batal</button>
+          <button type="submit" class="flex-1 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md">Kirim Refleksi</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT UTAMA (GAME ENGINE, LOGIN GURU, EXCEL EXPORT & APPS SCRIPT) -->
+  <!-- ===================================================================== -->
+  <script>
+    // -----------------------------------------------------------------------
+    // 1. KONFIGURASI & STATE PENYIMPANAN LOKAL
+    // -----------------------------------------------------------------------
+    const STORAGE_KEYS = {
+      RECORDS: 'ruang_emosi_bk_records_v2',
+      SETTINGS: 'ruang_emosi_bk_settings_v2',
+      GURU_PASS: 'ruang_emosi_bk_guru_pass_v2',
+      GURU_SESSION: 'ruang_emosi_bk_guru_logged_in',
+    };
+
+    const DEFAULT_GURU_PASSWORD = 'GURUBK2026';
+
+    let appSettings = {
+      appsScriptUrl: '',
+      googleSheetUrl: '',
+      youtubeUrl: 'https://www.youtube.com/results?search_query=regulasi+emosi+remaja+smp+bimbingan+konseling',
+      appName: 'Ruang Emosi BK',
+    };
+
+    let isGuruAuthenticated = false;
+    let recapRecords = [];
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    // Skor sesi siswa saat ini
+    let currentSessionScores = {
+      game1: null,
+      game2: null,
+      game3: null,
+    };
+
+    // -----------------------------------------------------------------------
+    // 2. INISIALISASI SAAT HALAMAN DIMUAT
+    // -----------------------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSettingsFromStorage();
+      loadRecordsFromStorage();
+      checkGuruAuthOnLoad();
+      initTamengCanvas();
+      initPilahGame();
+      initSambungGame();
+
+      // Cek parameter URL ?guru=1 untuk membuka modal login guru otomatis
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('guru') === '1' && !isGuruAuthenticated) {
+        openModal('modalLoginGuru');
+      }
+    });
+
+    function loadSettingsFromStorage() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+        if (saved) {
+          appSettings = { ...appSettings, ...JSON.parse(saved) };
+        }
+      } catch (e) {
+        console.warn('Gagal memuat pengaturan:', e);
+      }
+      applySettingsToUI();
+    }
+
+    function applySettingsToUI() {
+      document.getElementById('brandTitleDisplay').textContent = appSettings.appName || 'Ruang Emosi BK';
+      const ytLink = document.getElementById('youtubeExternalLink');
+      if (ytLink && appSettings.youtubeUrl) {
+        ytLink.href = appSettings.youtubeUrl;
+      }
+      document.getElementById('cfgAppsScriptUrl').value = appSettings.appsScriptUrl || '';
+      document.getElementById('cfgGoogleSheetUrl').value = appSettings.googleSheetUrl || '';
+      document.getElementById('cfgYoutubeUrl').value = appSettings.youtubeUrl || '';
+      document.getElementById('cfgAppName').value = appSettings.appName || 'Ruang Emosi BK';
+    }
+
+    function loadRecordsFromStorage() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEYS.RECORDS);
+        recapRecords = saved ? JSON.parse(saved) : [];
+      } catch (e) {
+        recapRecords = [];
+      }
+    }
+
+    function saveRecordsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(recapRecords));
+      } catch (e) {
+        console.warn('Gagal menyimpan rekapan lokal:', e);
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. SISTEM AUDIO SINTETIS (WEB AUDIO API - TANPA FILE EKSTERNAL)
+    // -----------------------------------------------------------------------
+    function playTone(freq = 520, type = 'sine', duration = 0.14) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+      document.getElementById('soundLabel').textContent = soundEnabled ? 'Suara' : 'Mati';
+      if (soundEnabled) playTone(660, 'triangle', 0.12);
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. NOTIFIKASI TOAST & MODAL HELPER
+    // -----------------------------------------------------------------------
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-700',
+        error: 'bg-rose-600 text-white border-rose-700',
+        warning: 'bg-amber-500 text-slate-950 border-amber-600',
+        info: 'bg-slate-900 text-white border-slate-700',
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-semibold transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3400);
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. IDENTITAS PEMAIN (SISWA)
+    // -----------------------------------------------------------------------
+    function getPlayerInfo() {
+      const nama = document.getElementById('studentName').value.trim();
+      const kelas = document.getElementById('studentClass').value.trim();
+      return { nama, kelas };
+    }
+
+    function updatePlayerIdentity() {
+      const { nama, kelas } = getPlayerInfo();
+      const badge = document.getElementById('playerStatusBadge');
+      if (nama && kelas) {
+        badge.textContent = `Siap • ${kelas}`;
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700';
+      } else {
+        badge.textContent = 'Belum Siap';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700';
+      }
+    }
+
+    function checkPlayerReady(scrollOnly = false) {
+      const { nama, kelas } = getPlayerInfo();
+      if (!nama || !kelas) {
+        showToast('Isi Nama Lengkap dan pilih Kelas terlebih dahulu ya!', 'warning');
+        document.getElementById('studentName').focus();
+        return false;
+      }
+      return true;
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. SISTEM LOGIN GURU BER-PASSWORD & KEAMANAN AKSES REKAPAN
+    // -----------------------------------------------------------------------
+    function getStoredGuruPassword() {
+      return localStorage.getItem(STORAGE_KEYS.GURU_PASS) || DEFAULT_GURU_PASSWORD;
+    }
+
+    function checkGuruAuthOnLoad() {
+      const sessionFlag = sessionStorage.getItem(STORAGE_KEYS.GURU_SESSION);
+      isGuruAuthenticated = sessionFlag === 'true';
+      updateGuruUIState();
+    }
+
+    function updateGuruUIState() {
+      const btn = document.getElementById('btnGuruAccess');
+      const icon = document.getElementById('guruBtnIcon');
+      const text = document.getElementById('guruBtnText');
+      const banner = document.getElementById('guruActiveBanner');
+
+      if (isGuruAuthenticated) {
+        btn.className = 'px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 text-slate-950 hover:bg-amber-400 transition shadow-sm flex items-center gap-1.5';
+        icon.textContent = '👩‍🏫';
+        text.textContent = 'Dashboard Guru';
+        banner.classList.remove('hidden');
+      } else {
+        btn.className = 'px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white hover:bg-indigo-700 transition shadow-sm flex items-center gap-1.5';
+        icon.textContent = '🔐';
+        text.textContent = 'Login Guru';
+        banner.classList.add('hidden');
+        closeModal('modalGuruDashboard');
+      }
+    }
+
+    function handleGuruButtonClick() {
+      if (isGuruAuthenticated) {
+        openGuruDashboard('rekapan');
+      } else {
+        document.getElementById('guruPasswordInput').value = '';
+        document.getElementById('loginErrorMsg').classList.add('hidden');
+        openModal('modalLoginGuru');
+        setTimeout(() => document.getElementById('guruPasswordInput').focus(), 100);
+      }
+    }
+
+    function togglePasswordVisibility() {
+      const inp = document.getElementById('guruPasswordInput');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    function submitGuruLogin(event) {
+      event.preventDefault();
+      const inputPass = document.getElementById('guruPasswordInput').value.trim();
+      const validPass = getStoredGuruPassword();
+
+      if (inputPass === validPass) {
+        isGuruAuthenticated = true;
+        sessionStorage.setItem(STORAGE_KEYS.GURU_SESSION, 'true');
+        closeModal('modalLoginGuru');
+        updateGuruUIState();
+        playTone(780, 'triangle', 0.18);
+        showToast('Login Guru berhasil! Dashboard Rekapan terbuka.', 'success');
+        openGuruDashboard('rekapan');
+        if (appSettings.appsScriptUrl) {
+          fetchFromSpreadsheet(true);
+        }
+      } else {
+        playTone(220, 'sawtooth', 0.2);
+        document.getElementById('loginErrorMsg').classList.remove('hidden');
+      }
+    }
+
+    function logoutGuru() {
+      isGuruAuthenticated = false;
+      sessionStorage.removeItem(STORAGE_KEYS.GURU_SESSION);
+      updateGuruUIState();
+      showToast('Mode Guru dikunci kembali. Rekapan aman dari akses siswa.', 'info');
+    }
+
+    function openGuruDashboard(tab = 'rekapan') {
+      if (!isGuruAuthenticated) {
+        openModal('modalLoginGuru');
+        return;
+      }
+      renderGuruRecapTable();
+      switchGuruTab(tab);
+      openModal('modalGuruDashboard');
+    }
+
+    function switchGuruTab(tabName) {
+      if (!isGuruAuthenticated) return;
+      const tabs = ['rekapan', 'pengaturan', 'script'];
+      tabs.forEach((t) => {
+        const panel = document.getElementById(`guruTab${t.charAt(0).toUpperCase() + t.slice(1)}`);
+        const btn = document.getElementById(`guruTabBtn${t.charAt(0).toUpperCase() + t.slice(1)}`);
+        if (t === tabName) {
+          panel.classList.remove('hidden');
+          btn.className = 'px-4 py-2.5 rounded-t-xl font-bold text-xs sm:text-sm bg-white text-indigo-700 border-t border-x border-slate-200';
+        } else {
+          panel.classList.add('hidden');
+          btn.className = 'px-4 py-2.5 rounded-t-xl font-bold text-xs sm:text-sm text-slate-600 hover:text-slate-900';
+        }
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. PENCATATAN SKOR, SINKRONISASI SPREADSHEET & EKSPOR EXCEL (.XLS)
+    // -----------------------------------------------------------------------
+    function recordActivityResult(aktivitas, skor, catatan = '-') {
+      const { nama, kelas } = getPlayerInfo();
+      const entry = {
+        id: Date.now() + Math.random().toString(36).slice(2, 6),
+        timestamp: new Date().toLocaleString('id-ID', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+        nama: nama || 'Siswa Tanpa Nama',
+        kelas: kelas || '-',
+        aktivitas,
+        skor,
+        catatan,
+      };
+
+      recapRecords.unshift(entry);
+      saveRecordsToStorage();
+
+      if (isGuruAuthenticated) {
+        renderGuruRecapTable();
+      }
+
+      // Kirim otomatis ke Google Apps Script jika URL sudah diatur guru
+      if (appSettings.appsScriptUrl) {
+        fetch(appSettings.appsScriptUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(entry),
+        }).catch((err) => console.warn('Sync Apps Script gagal:', err));
+      }
+    }
+
+    async function fetchFromSpreadsheet(silent = false) {
+      if (!isGuruAuthenticated) return;
+      if (!appSettings.appsScriptUrl) {
+        if (!silent) showToast('URL Web App Apps Script belum diisi di Tab Pengaturan.', 'warning');
+        return;
+      }
+
+      try {
+        if (!silent) showToast('Memuat data terbaru dari Google Spreadsheet...', 'info');
+        const res = await fetch(appSettings.appsScriptUrl);
+        const json = await res.json();
+        if (json && Array.isArray(json.records)) {
+          // Gabungkan data cloud dengan lokal tanpa duplikasi kasar
+          const cloudRecords = json.records.reverse().map((r, idx) => ({
+            id: `cloud_${idx}_${r.timestamp}`,
+            timestamp: r.timestamp || '-',
+            nama: r.nama || '-',
+            kelas: r.kelas || '-',
+            aktivitas: r.aktivitas || '-',
+            skor: r.skor !== undefined ? r.skor : '-',
+            catatan: r.catatan || '-',
+          }));
+          recapRecords = cloudRecords;
+          saveRecordsToStorage();
+          renderGuruRecapTable();
+          if (!silent) showToast(`Berhasil memuat ${cloudRecords.length} data dari Spreadsheet!`, 'success');
+        }
+      } catch (err) {
+        if (!silent) {
+          showToast('Tidak dapat membaca data GET dari Apps Script. Pastikan deployment sudah di-update dengan kode terbaru.', 'error');
+        }
+      }
+    }
+
+    function renderGuruRecapTable() {
+      if (!isGuruAuthenticated) return;
+
+      const searchName = (document.getElementById('filterSearchName')?.value || '').toLowerCase();
+      const searchClass = document.getElementById('filterSearchClass')?.value || '';
+      const searchAct = document.getElementById('filterSearchActivity')?.value || '';
+
+      const filtered = recapRecords.filter((item) => {
+        const matchName = item.nama.toLowerCase().includes(searchName);
+        const matchClass = !searchClass || item.kelas === searchClass;
+        const matchAct = !searchAct || item.aktivitas === searchAct;
+        return matchName && matchClass && matchAct;
+      });
+
+      // Update Statistik
+      document.getElementById('statTotalRecords').textContent = recapRecords.length;
+      const uniqueStudents = new Set(recapRecords.map((r) => `${r.nama.toLowerCase()}_${r.kelas}`));
+      document.getElementById('statUniqueStudents').textContent = uniqueStudents.size;
+
+      const numericScores = recapRecords
+        .map((r) => Number(r.skor))
+        .filter((n) => !Number.isNaN(n));
+      const avgScore = numericScores.length
+        ? Math.round(numericScores.reduce((a, b) => a + b, 0) / numericScores.length)
+        : 0;
+      document.getElementById('statAvgScore').textContent = avgScore;
+
+      const reflCount = recapRecords.filter((r) => r.aktivitas === 'Jurnal Refleksi').length;
+      document.getElementById('statReflectionCount').textContent = reflCount;
+
+      // Render Baris Tabel
+      const tbody = document.getElementById('guruRecapTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-10 text-center text-slate-400 font-medium">
+              Belum ada data rekapan yang sesuai filter.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map(
+          (row, index) => `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-2.5 px-3 font-semibold text-slate-500">${index + 1}</td>
+            <td class="py-2.5 px-3 text-slate-600 whitespace-nowrap">${escapeHtml(row.timestamp)}</td>
+            <td class="py-2.5 px-3 font-bold text-slate-900">${escapeHtml(row.nama)}</td>
+            <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-bold text-xs">${escapeHtml(row.kelas)}</span></td>
+            <td class="py-2.5 px-3 font-semibold text-slate-800">${escapeHtml(row.aktivitas)}</td>
+            <td class="py-2.5 px-3 font-extrabold text-emerald-700">${escapeHtml(String(row.skor))}</td>
+            <td class="py-2.5 px-3 text-slate-600 max-w-xs">${escapeHtml(row.catatan)}</td>
+          </tr>`
+        )
+        .join('');
+    }
+
+    // Ekspor Rekapan ke File Excel (.xls) - Hanya bisa dipanggil oleh Guru
+    function exportToExcel() {
+      if (!isGuruAuthenticated) {
+        openModal('modalLoginGuru');
+        return;
+      }
+      if (recapRecords.length === 0) {
+        showToast('Belum ada data rekapan untuk diunduh ke Excel.', 'warning');
+        return;
+      }
+
+      let tableHtml = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="UTF-8"></head>
+        <body>
+          <h3>REKAPITULASI HASIL GAME & REFLEKSI - RUANG EMOSI BK (SMP KELAS VIII)</h3>
+          <p>Tanggal Unduh: ${new Date().toLocaleString('id-ID')}</p>
+          <table border="1" style="border-collapse:collapse;">
+            <thead>
+              <tr style="background-color:#4f46e5;color:#ffffff;font-weight:bold;">
+                <th>No</th>
+                <th>Waktu</th>
+                <th>Nama Siswa</th>
+                <th>Kelas</th>
+                <th>Aktivitas / Game</th>
+                <th>Skor</th>
+                <th>Catatan / Jurnal Refleksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${recapRecords
+                .map(
+                  (r, i) => `
+                <tr>
+                  <td>${i + 1}</td>
+                  <td>${escapeHtml(r.timestamp)}</td>
+                  <td>${escapeHtml(r.nama)}</td>
+                  <td>${escapeHtml(r.kelas)}</td>
+                  <td>${escapeHtml(r.aktivitas)}</td>
+                  <td>${escapeHtml(String(r.skor))}</td>
+                  <td>${escapeHtml(r.catatan)}</td>
+                </tr>`
+                )
+                .join('')}
+            </tbody>
+          </table>
+        </body>
+        </html>`;
+
+      const blob = new Blob([tableHtml], { type: 'application/vnd.ms-excel' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `Rekap_Ruang_Emosi_BK_${dateStr}.xls`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('File Excel (.xls) rekapan siswa berhasil diunduh!', 'success');
+    }
+
+    function checkDirectSheetLink() {
+      if (!isGuruAuthenticated) return false;
+      if (!appSettings.googleSheetUrl) {
+        showToast('Link Google Spreadsheet belum diisi. Silakan isi di Tab Pengaturan.', 'warning');
+        switchGuruTab('pengaturan');
+        return false;
+      }
+      document.getElementById('directSheetLinkBtn').href = appSettings.googleSheetUrl;
+      return true;
+    }
+
+    function saveGuruSettings() {
+      if (!isGuruAuthenticated) return;
+      appSettings.appsScriptUrl = document.getElementById('cfgAppsScriptUrl').value.trim();
+      appSettings.googleSheetUrl = document.getElementById('cfgGoogleSheetUrl').value.trim();
+      appSettings.youtubeUrl = document.getElementById('cfgYoutubeUrl').value.trim() || appSettings.youtubeUrl;
+      appSettings.appName = document.getElementById('cfgAppName').value.trim() || 'Ruang Emosi BK';
+
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(appSettings));
+      applySettingsToUI();
+      showToast('Pengaturan Spreadsheet & Media berhasil disimpan!', 'success');
+    }
+
+    function testSendToSpreadsheet() {
+      if (!isGuruAuthenticated) return;
+      const url = document.getElementById('cfgAppsScriptUrl').value.trim();
+      if (!url) {
+        showToast('Masukkan URL Web App Google Apps Script terlebih dahulu.', 'warning');
+        return;
+      }
+      appSettings.appsScriptUrl = url;
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(appSettings));
+
+      const sample = {
+        timestamp: new Date().toLocaleString('id-ID'),
+        nama: 'Tes Koneksi Guru BK',
+        kelas: 'VIII-A',
+        aktivitas: 'Tes Sistem',
+        skor: 100,
+        catatan: 'Pengujian koneksi dari Dashboard Guru',
+      };
+
+      fetch(url, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(sample),
+      })
+        .then(() => showToast('Data uji coba terkirim! Cek baris baru di Google Spreadsheet Anda.', 'success'))
+        .catch(() => showToast('Gagal mengirim data uji coba. Periksa kembali URL Apps Script.', 'error'));
+    }
+
+    function updateGuruPassword() {
+      if (!isGuruAuthenticated) return;
+      const newPass = document.getElementById('cfgNewGuruPassword').value.trim();
+      if (newPass.length < 5) {
+        showToast('Password baru minimal harus 5 karakter.', 'warning');
+        return;
+      }
+      localStorage.setItem(STORAGE_KEYS.GURU_PASS, newPass);
+      document.getElementById('cfgNewGuruPassword').value = '';
+      showToast('Password Login Guru berhasil diperbarui!', 'success');
+    }
+
+    function resetDefaultGuruPassword() {
+      if (!isGuruAuthenticated) return;
+      localStorage.setItem(STORAGE_KEYS.GURU_PASS, DEFAULT_GURU_PASSWORD);
+      showToast(`Password Guru dikembalikan ke default: ${DEFAULT_GURU_PASSWORD}`, 'info');
+    }
+
+    function clearLocalRecapConfirm() {
+      if (!isGuruAuthenticated) return;
+      recapRecords = [];
+      saveRecordsToStorage();
+      renderGuruRecapTable();
+      showToast('Cache rekapan lokal di browser ini telah dibersihkan.', 'info');
+    }
+
+    function copyAppsScriptCode() {
+      const box = document.getElementById('appsScriptCodeBox');
+      box.select();
+      document.execCommand('copy');
+      showToast('Kode Google Apps Script berhasil disalin ke clipboard!', 'success');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. NAVIGASI TAB ARENA 3 MINI-GAME
+    // -----------------------------------------------------------------------
+    function switchGameTab(num) {
+      [1, 2, 3].forEach((i) => {
+        const panel = document.getElementById(`gamePanel${i}`);
+        const btn = document.getElementById(`tabGameBtn${i}`);
+        if (i === num) {
+          panel.classList.remove('hidden');
+          btn.className = 'px-4 sm:px-5 py-3 rounded-2xl font-bold text-xs sm:text-sm bg-indigo-600 text-white shadow-md transition';
+        } else {
+          panel.classList.add('hidden');
+          btn.className = 'px-4 sm:px-5 py-3 rounded-2xl font-bold text-xs sm:text-sm bg-white text-slate-700 border border-slate-200 hover:bg-slate-100 transition';
+        }
+      });
+      if (num === 1) resizeTamengCanvas();
+    }
+
+    // -----------------------------------------------------------------------
+    // 9. GAME 1: TAMENG TENANG (ARCADE 45 DETIK)
+    // -----------------------------------------------------------------------
+    const tamengState = {
+      running: false,
+      score: 0,
+      timeLeft: 45,
+      lives: 3,
+      avatar: 'boy',
+      playerX: 0.5,
+      moveDir: 0,
+      items: [],
+      lastSpawn: 0,
+      timerInterval: null,
+      animFrame: null,
+    };
+
+    const POSITIVE_ITEMS = [
+      { label: 'Napas 6 Detik', icon: '🌬️' },
+      { label: 'Bicara Baik', icon: '💬' },
+      { label: 'Dengar Musik', icon: '🎧' },
+      { label: 'Minta Maaf', icon: '🤝' },
+      { label: 'Minum Air', icon: '💧' },
+    ];
+
+    const NEGATIVE_ITEMS = [
+      { label: 'Membentak', icon: '💢' },
+      { label: 'Sindir Sosmed', icon: '📱' },
+      { label: 'Lempar Barang', icon: '💥' },
+      { label: 'Pendam Marah', icon: '🌋' },
+    ];
+
+    function selectAvatar(type) {
+      tamengState.avatar = type;
+      const boyBtn = document.getElementById('avatarBoyBtn');
+      const girlBtn = document.getElementById('avatarGirlBtn');
+      if (type === 'boy') {
+        boyBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition';
+        girlBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+      } else {
+        girlBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition';
+        boyBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+      }
+      drawTamengScene();
+    }
+
+    function initTamengCanvas() {
+      const canvas = document.getElementById('tamengCanvas');
+      resizeTamengCanvas();
+      window.addEventListener('resize', resizeTamengCanvas);
+
+      // Keyboard kontrol
+      window.addEventListener('keydown', (e) => {
+        if (!tamengState.running) return;
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') tamengState.moveDir = -1;
+        if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') tamengState.moveDir = 1;
+      });
+      window.addEventListener('keyup', (e) => {
+        if (['ArrowLeft', 'ArrowRight', 'a', 'A', 'd', 'D'].includes(e.key)) {
+          tamengState.moveDir = 0;
+        }
+      });
+
+      // Touch / Mouse drag langsung di canvas
+      const updatePointerX = (clientX) => {
+        if (!tamengState.running) return;
+        const rect = canvas.getBoundingClientRect();
+        const rel = (clientX - rect.left) / rect.width;
+        tamengState.playerX = Math.max(0.08, Math.min(0.92, rel));
+      };
+
+      canvas.addEventListener('mousemove', (e) => {
+        if (e.buttons === 1) updatePointerX(e.clientX);
+      });
+      canvas.addEventListener('touchmove', (e) => {
+        if (e.touches.length > 0) updatePointerX(e.touches[0].clientX);
+      }, { passive: true });
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches.length > 0) updatePointerX(e.touches[0].clientX);
+      }, { passive: true });
+
+      drawTamengScene();
+    }
+
+    function resizeTamengCanvas() {
+      const canvas = document.getElementById('tamengCanvas');
+      if (!canvas) return;
+      canvas.width = canvas.clientWidth || 700;
+      canvas.height = canvas.clientHeight || 360;
+      drawTamengScene();
+    }
+
+    function setMoveDir(dir) {
+      tamengState.moveDir = dir;
+    }
+
+    function startTamengGame() {
+      if (!checkPlayerReady()) return;
+
+      tamengState.running = true;
+      tamengState.score = 0;
+      tamengState.timeLeft = 45;
+      tamengState.lives = 3;
+      tamengState.playerX = 0.5;
+      tamengState.items = [];
+      tamengState.lastSpawn = performance.now();
+
+      updateTamengHUD();
+      document.getElementById('tamengOverlay').classList.add('hidden');
+      playTone(580, 'triangle', 0.15);
+
+      clearInterval(tamengState.timerInterval);
+      tamengState.timerInterval = setInterval(() => {
+        if (!tamengState.running) return;
+        tamengState.timeLeft -= 1;
+        updateTamengHUD();
+        if (tamengState.timeLeft <= 0) {
+          finishTamengGame('Waktu Habis! Kerja Bagus!');
+        }
+      }, 1000);
+
+      cancelAnimationFrame(tamengState.animFrame);
+      tamengState.animFrame = requestAnimationFrame(loopTamengGame);
+    }
+
+    function updateTamengHUD() {
+      document.getElementById('tamengScore').textContent = tamengState.score;
+      document.getElementById('tamengTime').textContent = `${tamengState.timeLeft}d`;
+      document.getElementById('tamengLives').textContent = '❤️'.repeat(Math.max(0, tamengState.lives)) || '💔';
+    }
+
+    function loopTamengGame(now) {
+      if (!tamengState.running) return;
+      const canvas = document.getElementById('tamengCanvas');
+      const w = canvas.width;
+      const h = canvas.height;
+
+      // Gerak pemain
+      if (tamengState.moveDir !== 0) {
+        tamengState.playerX += tamengState.moveDir * 0.015;
+        tamengState.playerX = Math.max(0.08, Math.min(0.92, tamengState.playerX));
+      }
+
+      // Spawn item jatuh setiap ~750ms
+      if (now - tamengState.lastSpawn > 750) {
+        tamengState.lastSpawn = now;
+        const isPositive = Math.random() < 0.62;
+        const pool = isPositive ? POSITIVE_ITEMS : NEGATIVE_ITEMS;
+        const chosen = pool[Math.floor(Math.random() * pool.length)];
+        tamengState.items.push({
+          x: 0.1 + Math.random() * 0.8,
+          y: -25,
+          speed: 2.3 + Math.random() * 1.7 + (45 - tamengState.timeLeft) * 0.03,
+          isPositive,
+          label: chosen.label,
+          icon: chosen.icon,
+        });
+      }
+
+      // Update posisi item & cek tabrakan
+      const px = tamengState.playerX * w;
+      const py = h - 44;
+
+      for (let i = tamengState.items.length - 1; i >= 0; i--) {
+        const it = tamengState.items[i];
+        it.y += it.speed;
+        const ix = it.x * w;
+
+        // Cek tangkap
+        if (Math.abs(ix - px) < 48 && Math.abs(it.y - py) < 36) {
+          if (it.isPositive) {
+            tamengState.score += 10;
+            playTone(720, 'sine', 0.12);
+          } else {
+            tamengState.lives -= 1;
+            playTone(200, 'sawtooth', 0.2);
+          }
+          tamengState.items.splice(i, 1);
+          updateTamengHUD();
+
+          if (tamengState.lives <= 0) {
+            finishTamengGame('Tameng Terkena 3 Impuls Negatif!');
+            return;
+          }
+          continue;
+        }
+
+        if (it.y > h + 30) {
+          tamengState.items.splice(i, 1);
+        }
+      }
+
+      drawTamengScene();
+      tamengState.animFrame = requestAnimationFrame(loopTamengGame);
+    }
+
+    function drawTamengScene() {
+      const canvas = document.getElementById('tamengCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Lantai rumput/jalur bawah
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(0, h - 18, w, 18);
+
+      // Gambar item jatuh
+      tamengState.items.forEach((it) => {
+        const ix = it.x * w;
+        ctx.save();
+        ctx.fillStyle = it.isPositive ? '#ecfdf5' : '#fff1f2';
+        ctx.strokeStyle = it.isPositive ? '#10b981' : '#f43f5e';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(ix - 48, it.y - 18, 96, 36, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = it.isPositive ? '#065f46' : '#9f1239';
+        ctx.font = 'bold 11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${it.icon} ${it.label}`, ix, it.y + 4);
+        ctx.restore();
+      });
+
+      // Gambar karakter pemain + tameng
+      const px = tamengState.playerX * w;
+      const py = h - 44;
+
+      // Aura tameng
+      ctx.beginPath();
+      ctx.arc(px, py, 34, Math.PI, 0, false);
+      ctx.strokeStyle = '#4f46e5';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      // Avatar Emoji
+      ctx.font = '34px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(tamengState.avatar === 'girl' ? '👧' : '👦', px, py + 12);
+    }
+
+    function finishTamengGame(reasonTitle) {
+      tamengState.running = false;
+      clearInterval(tamengState.timerInterval);
+      cancelAnimationFrame(tamengState.animFrame);
+
+      currentSessionScores.game1 = tamengState.score;
+      document.getElementById('myScore1').textContent = tamengState.score;
+
+      recordActivityResult(
+        'Game 1: Tameng Tenang',
+        tamengState.score,
+        `Sisa nyawa: ${Math.max(0, tamengState.lives)}/3`
+      );
+
+      document.getElementById('tamengOverlayIcon').textContent = '🏆';
+      document.getElementById('tamengOverlayTitle').textContent = reasonTitle;
+      document.getElementById('tamengOverlayDesc').textContent = `Skor akhir kamu: ${tamengState.score} poin. Hasil otomatis dikirim ke rekap Guru BK!`;
+      document.getElementById('tamengOverlay').classList.remove('hidden');
+      showToast(`Skor Tameng Tenang (${tamengState.score}) tersimpan!`, 'success');
+    }
+
+    // -----------------------------------------------------------------------
+    // 10. GAME 2: PILAH EMOSI (8 KARTU PERILAKU)
+    // -----------------------------------------------------------------------
+    const PILAH_CARDS_DATA = [
+      { id: 'c1', text: 'Menarik napas 6 detik sebelum membalas chat yang bikin kesal', type: 'asertif' },
+      { id: 'c2', text: 'Membanting pintu kelas saat nilai ulangan jelek', type: 'impulsif' },
+      { id: 'c3', text: 'Bilang baik-baik: "Aku butuh waktu 5 menit untuk menenangkan diri"', type: 'asertif' },
+      { id: 'c4', text: 'Menyindir teman lewat status WhatsApp/Instagram', type: 'impulsif' },
+      { id: 'c5', text: 'Bercerita ke Guru BK atau orang tua saat merasa tertekan', type: 'asertif' },
+      { id: 'c6', text: 'Langsung membalas ejekan teman dengan kata-kata kasar', type: 'impulsif' },
+      { id: 'c7', text: 'Mendengarkan penjelasan teman sampai selesai sebelum menyimpulkan', type: 'asertif' },
+      { id: 'c8', text: 'Merobek buku catatan karena frustrasi mengerjakan tugas', type: 'impulsif' },
+    ];
+
+    let pilahRemaining = [];
+    let selectedPilahCardId = null;
+    let pilahCorrectCount = 0;
+
+    function initPilahGame() {
+      pilahRemaining = [...PILAH_CARDS_DATA].sort(() => Math.random() - 0.5);
+      selectedPilahCardId = null;
+      pilahCorrectCount = 0;
+      document.getElementById('pilahScoreDisplay').textContent = '0';
+      document.getElementById('zoneAsertifList').innerHTML = '';
+      document.getElementById('zoneImpulsifList').innerHTML = '';
+      renderPilahPool();
+    }
+
+    function renderPilahPool() {
+      const poolEl = document.getElementById('pilahCardPool');
+      document.getElementById('pilahRemainingCount').textContent = pilahRemaining.length;
+
+      if (pilahRemaining.length === 0) {
+        poolEl.innerHTML = `<div class="col-span-full text-center py-6 text-emerald-700 font-extrabold text-sm">🎉 Semua 8 kartu sudah dipilah!</div>`;
+        return;
+      }
+
+      poolEl.innerHTML = pilahRemaining
+        .map((card) => {
+          const isSelected = selectedPilahCardId === card.id;
+          return `
+            <div
+              draggable="true"
+              ondragstart="event.dataTransfer.setData('text/plain', '${card.id}')"
+              onclick="selectPilahCard('${card.id}')"
+              class="p-3.5 rounded-xl bg-white border-2 ${
+                isSelected ? 'border-indigo-600 ring-2 ring-indigo-200' : 'border-slate-200 hover:border-indigo-400'
+              } shadow-xs text-xs font-semibold text-slate-800 cursor-pointer transition select-none"
+            >
+              ${escapeHtml(card.text)}
+            </div>`;
+        })
+        .join('');
+    }
+
+    function selectPilahCard(cardId) {
+      if (!checkPlayerReady()) return;
+      selectedPilahCardId = selectedPilahCardId === cardId ? null : cardId;
+      playTone(500, 'sine', 0.08);
+      renderPilahPool();
+    }
+
+    function handleDropCard(event, targetZone) {
+      event.preventDefault();
+      const cardId = event.dataTransfer.getData('text/plain');
+      if (cardId) processSortPilahCard(cardId, targetZone);
+    }
+
+    function handleZoneClick(targetZone) {
+      if (!selectedPilahCardId) return;
+      processSortPilahCard(selectedPilahCardId, targetZone);
+    }
+
+    function processSortPilahCard(cardId, targetZone) {
+      if (!checkPlayerReady()) return;
+      const idx = pilahRemaining.findIndex((c) => c.id === cardId);
+      if (idx === -1) return;
+
+      const card = pilahRemaining[idx];
+      const isCorrect = card.type === targetZone;
+      if (isCorrect) {
+        pilahCorrectCount += 1;
+        playTone(720, 'triangle', 0.14);
+      } else {
+        playTone(230, 'sawtooth', 0.18);
+      }
+
+      pilahRemaining.splice(idx, 1);
+      selectedPilahCardId = null;
+
+      const targetList = document.getElementById(targetZone === 'asertif' ? 'zoneAsertifList' : 'zoneImpulsifList');
+      const badge = document.createElement('div');
+      badge.className = `p-2.5 rounded-xl text-xs font-semibold border flex items-center justify-between gap-2 ${
+        isCorrect ? 'bg-white border-emerald-300 text-slate-800' : 'bg-amber-50 border-amber-300 text-amber-900'
+      }`;
+      badge.innerHTML = `<span>${escapeHtml(card.text)}</span><span>${isCorrect ? '✅ Tepat' : '❌ Kurang Tepat'}</span>`;
+      targetList.appendChild(badge);
+
+      const scoreNow = Math.round((pilahCorrectCount / PILAH_CARDS_DATA.length) * 100);
+      document.getElementById('pilahScoreDisplay').textContent = scoreNow;
+      renderPilahPool();
+
+      if (pilahRemaining.length === 0) {
+        currentSessionScores.game2 = scoreNow;
+        document.getElementById('myScore2').textContent = scoreNow;
+        recordActivityResult(
+          'Game 2: Pilah Emosi',
+          scoreNow,
+          `Benar ${pilahCorrectCount} dari ${PILAH_CARDS_DATA.length} kartu`
+        );
+        showToast(`Pilah Emosi selesai! Skor ${scoreNow}/100 tersimpan untuk Guru BK.`, 'success');
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 11. GAME 3: SAMBUNG STRATEGI (6 PASANGAN)
+    // -----------------------------------------------------------------------
+    const SAMBUNG_PAIRS_DATA = [
+      { id: 'p1', left: 'Diejek teman di depan kelas', right: 'Tarik napas 6 detik & jawab asertif tanpa emosi' },
+      { id: 'p2', left: 'Gugup sebelum presentasi kelompok', right: 'Lakukan teknik napas 4-4-4 & baca poin utama' },
+      { id: 'p3', left: 'Kecewa nilai matematika turun', right: 'Evaluasi bagian yang salah & minta bimbingan guru' },
+      { id: 'p4', left: 'Kesal anggota kelompok tidak kerja', right: 'Ajak diskusi pembagian tugas secara terbuka' },
+      { id: 'p5', left: 'Sedih karena salah paham dengan sahabat', right: 'Ajak bicara empat mata untuk meluruskan masalah' },
+      { id: 'p6', left: 'Marah saat kalah bermain game', right: 'Istirahat sejenak & minum air putih' },
+    ];
+
+    let selectedLeftId = null;
+    let matchedPairIds = new Set();
+    let sambungMistakes = 0;
+
+    function initSambungGame() {
+      selectedLeftId = null;
+      matchedPairIds = new Set();
+      sambungMistakes = 0;
+      document.getElementById('sambungScoreDisplay').textContent = '0';
+
+      const leftShuffled = [...SAMBUNG_PAIRS_DATA].sort(() => Math.random() - 0.5);
+      const rightShuffled = [...SAMBUNG_PAIRS_DATA].sort(() => Math.random() - 0.5);
+
+      document.getElementById('sambungLeftList').innerHTML = leftShuffled
+        .map(
+          (item) => `
+          <button
+            id="sLeft_${item.id}"
+            onclick="selectSambungLeft('${item.id}')"
+            class="w-full text-left p-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 hover:border-indigo-400 text-xs sm:text-sm font-semibold text-slate-800 transition"
+          >
+            ${escapeHtml(item.left)}
+          </button>`
+        )
+        .join('');
+
+      document.getElementById('sambungRightList').innerHTML = rightShuffled
+        .map(
+          (item) => `
+          <button
+            id="sRight_${item.id}"
+            onclick="selectSambungRight('${item.id}')"
+            class="w-full text-left p-3.5 rounded-xl border-2 border-slate-200 bg-white hover:border-emerald-400 text-xs sm:text-sm font-semibold text-slate-800 transition"
+          >
+            ${escapeHtml(item.right)}
+          </button>`
+        )
+        .join('');
+    }
+
+    function selectSambungLeft(id) {
+      if (!checkPlayerReady()) return;
+      if (matchedPairIds.has(id)) return;
+      selectedLeftId = id;
+      playTone(520, 'sine', 0.08);
+
+      SAMBUNG_PAIRS_DATA.forEach((p) => {
+        if (matchedPairIds.has(p.id)) return;
+        const el = document.getElementById(`sLeft_${p.id}`);
+        el.className =
+          p.id === id
+            ? 'w-full text-left p-3.5 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-xs sm:text-sm font-bold text-indigo-900 transition'
+            : 'w-full text-left p-3.5 rounded-xl border-2 border-slate-200 bg-slate-50 hover:border-indigo-400 text-xs sm:text-sm font-semibold text-slate-800 transition';
+      });
+    }
+
+    function selectSambungRight(rightId) {
+      if (!checkPlayerReady()) return;
+      if (matchedPairIds.has(rightId)) return;
+      if (!selectedLeftId) {
+        showToast('Pilih situasi pemicu di kolom kiri dulu ya!', 'info');
+        return;
+      }
+
+      if (selectedLeftId === rightId) {
+        matchedPairIds.add(rightId);
+        playTone(760, 'triangle', 0.16);
+
+        const leftBtn = document.getElementById(`sLeft_${rightId}`);
+        const rightBtn = document.getElementById(`sRight_${rightId}`);
+        leftBtn.className = 'w-full text-left p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-xs sm:text-sm font-bold text-emerald-900 opacity-85';
+        rightBtn.className = 'w-full text-left p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-xs sm:text-sm font-bold text-emerald-900 opacity-85';
+        leftBtn.innerHTML += ' ✅';
+        rightBtn.innerHTML += ' ✅';
+
+        selectedLeftId = null;
+
+        const baseScore = Math.round((matchedPairIds.size / SAMBUNG_PAIRS_DATA.length) * 100);
+        const finalScore = Math.max(10, baseScore - sambungMistakes * 5);
+        document.getElementById('sambungScoreDisplay').textContent = finalScore;
+
+        if (matchedPairIds.size === SAMBUNG_PAIRS_DATA.length) {
+          currentSessionScores.game3 = finalScore;
+          document.getElementById('myScore3').textContent = finalScore;
+          recordActivityResult(
+            'Game 3: Sambung Strategi',
+            finalScore,
+            `6 pasangan selesai (${sambungMistakes} kali salah pilih)`
+          );
+          showToast(`Sambung Strategi selesai! Skor ${finalScore}/100 tersimpan untuk Guru BK.`, 'success');
+        }
+      } else {
+        sambungMistakes += 1;
+        playTone(220, 'sawtooth', 0.18);
+        showToast('Kurang pas! Coba cocokkan lagi strategi regulasi yang sesuai.', 'warning');
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 12. ZONA TENANG (ANIMASI NAPAS 4-4-4)
+    // -----------------------------------------------------------------------
+    let breathTimer = null;
+    let breathRunning = false;
+
+    function toggleBreathingExercise() {
+      if (breathRunning) {
+        stopBreathingExercise();
+      } else {
+        startBreathingExercise();
+      }
+    }
+
+    function startBreathingExercise() {
+      breathRunning = true;
+      const circle = document.getElementById('breathCircle');
+      const btn = document.getElementById('btnToggleBreath');
+      circle.classList.add('breathing-active');
+      btn.textContent = '⏹ Hentikan Latihan';
+
+      let sec = 0;
+      const updatePhase = () => {
+        const mod = sec % 12;
+        const phaseEl = document.getElementById('breathPhaseText');
+        const countEl = document.getElementById('breathCountText');
+        if (mod < 4) {
+          phaseEl.textContent = 'Tarik Napas';
+          countEl.textContent = 4 - mod;
+        } else if (mod < 8) {
+          phaseEl.textContent = 'Tahan';
+          countEl.textContent = 8 - mod;
+        } else {
+          phaseEl.textContent = 'Hembuskan';
+          countEl.textContent = 12 - mod;
+        }
+        sec += 1;
+      };
+
+      updatePhase();
+      breathTimer = setInterval(updatePhase, 1000);
+    }
+
+    function stopBreathingExercise() {
+      breathRunning = false;
+      clearInterval(breathTimer);
+      document.getElementById('breathCircle').classList.remove('breathing-active');
+      document.getElementById('breathPhaseText').textContent = 'Siap';
+      document.getElementById('breathCountText').textContent = '4-4-4';
+      document.getElementById('btnToggleBreath').textContent = '▶ Mulai Latihan Napas';
+    }
+
+    // -----------------------------------------------------------------------
+    // 13. PAPAN JURNAL REFLEKSI KELAS (TANPA AUTO-REPLY AI)
+    // -----------------------------------------------------------------------
+    let selectedMoodValue = '😊 Tenang & Senang';
+
+    function openRefleksiModal() {
+      if (!checkPlayerReady()) return;
+      document.getElementById('reflectionTextInput').value = '';
+      openModal('modalRefleksi');
+    }
+
+    function selectMood(btn, moodLabel) {
+      selectedMoodValue = moodLabel;
+      document.querySelectorAll('.mood-btn').forEach((b) => {
+        b.className = 'mood-btn p-2.5 rounded-xl border border-slate-200 text-xs font-bold text-center';
+      });
+      btn.className = 'mood-btn p-2.5 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-xs font-bold text-center';
+    }
+
+    function submitStudentReflection(event) {
+      event.preventDefault();
+      if (!checkPlayerReady()) return;
+
+      const { nama, kelas } = getPlayerInfo();
+      const text = document.getElementById('reflectionTextInput').value.trim();
+      if (!text) return;
+
+      // Tampilkan di Papan Refleksi Kelas (tanpa komentar AI)
+      document.getElementById('reflectionEmptyState').classList.add('hidden');
+      const grid = document.getElementById('reflectionWallGrid');
+      grid.classList.remove('hidden');
+      grid.classList.add('grid');
+
+      const card = document.createElement('div');
+      card.className = 'p-5 rounded-2xl bg-indigo-50/50 border border-indigo-100 flex flex-col justify-between gap-3';
+      card.innerHTML = `
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="font-extrabold text-slate-900 text-sm">${escapeHtml(nama)}</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs">${escapeHtml(kelas)}</span>
+          </div>
+          <div class="inline-block px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-semibold text-slate-700 mb-2">
+            ${escapeHtml(selectedMoodValue)}
+          </div>
+          <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">"${escapeHtml(text)}"</p>
+        </div>
+        <div class="text-[11px] text-slate-400 font-medium">Baru saja dikirim</div>
+      `;
+      grid.prepend(card);
+
+      // Catat ke rekapan Guru BK & Spreadsheet
+      recordActivityResult('Jurnal Refleksi', '-', `[${selectedMoodValue}] ${text}`);
+
+      closeModal('modalRefleksi');
+      playTone(680, 'triangle', 0.16);
+      showToast('Jurnal refleksi berhasil dikirim ke Papan Kelas & Rekap Guru BK!', 'success');
+    }
+  </script>
+</body>
+</html>
